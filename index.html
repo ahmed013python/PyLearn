@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pyLearn 🐍 | تعلّم بايثون بالكوميديا</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+</head>
+<body>
+  <!-- شاشة التحميل اللطيفة -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="snake-bounce">🐍</div>
+      <h2>Loading Python Engine...</h2>
+      <p id="loading-status">جاري إيقاظ الثعبان وتجهيز المسرح الكوميدي (للمرة الأولى فقط)...</p>
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تسجيل الدخول / إنشاء حساب -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button id="close-auth-modal" class="modal-close" aria-label="إغلاق">✕</button>
+      <div class="modal-header">
+        <span class="modal-emoji">🪪</span>
+        <h2 id="auth-title">تسجيل الدخول إلى pyLearn</h2>
+        <p id="auth-subtitle">ادخل بياناتك لحفظ نقاط XP وتقدمك في الدروس داخل المتصفح</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active">تسجيل الدخول</button>
+        <button type="button" id="tab-register" class="auth-tab">حساب جديد</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="form-group" id="name-group">
+          <label for="auth-name">الاسم الكامل</label>
+          <input type="text" id="auth-name" placeholder="مثال: سارة المبرمجة" required />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">البريد الإلكتروني</label>
+          <input type="email" id="auth-email" placeholder="example@mail.com" required />
+        </div>
+
+        <div class="form-group" id="dob-group">
+          <label for="auth-dob">تاريخ الميلاد</label>
+          <input type="date" id="auth-dob" required />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-password">كلمة المرور</label>
+          <input type="password" id="auth-password" placeholder="••••••••" minlength="4" required />
+        </div>
+
+        <p id="auth-error" class="auth-error hidden"></p>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">دخول وحفظ التقدم 🚀</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- الشريط العلوي -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="logo-icon">🐍</span>
+      <span class="logo-text"><span class="py-blue-text">py</span><span class="py-yellow-text">Learn</span></span>
+      <span class="badge">النسخة الكوميدية</span>
+    </div>
+
+    <div class="stats-bar">
+      <div class="xp-box">
+        <span>⭐ نقاط الخبرة:</span>
+        <strong id="xp-count">0</strong>
+        <span>XP</span>
+      </div>
+      <div class="progress-wrapper">
+        <div class="progress-label">
+          <span>المستوى <strong id="level-num">1</strong></span>
+          <span id="progress-text">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- بطاقة المستخدم -->
+      <div id="user-panel" class="user-panel">
+        <span id="user-greeting" class="user-greeting">👤 زائر</span>
+        <button id="open-auth-btn" class="btn btn-secondary btn-sm">تسجيل الدخول</button>
+        <button id="logout-btn" class="btn btn-danger-outline btn-sm hidden">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- الهيكل الرئيسي -->
+  <div class="app-layout">
+    <!-- القائمة الجانبية -->
+    <aside class="sidebar">
+      <h3 class="sidebar-title">🎭 فصول المسرحية</h3>
+      <nav id="lessons-nav" class="lessons-nav"></nav>
+      <div class="sidebar-footer">
+        <button id="reset-progress-btn" class="btn-subtle">🔄 إعادة ضبط تقدم الحساب</button>
+      </div>
+    </aside>
+
+    <!-- منطقة العمل المقسمة -->
+    <main class="workspace">
+      <section class="lesson-banner">
+        <div class="lesson-header-text">
+          <h1 id="lesson-title">جاري التحميل...</h1>
+          <p id="lesson-story"></p>
+        </div>
+        <div id="challenge-box" class="challenge-box">
+          <span class="challenge-tag">🎯 التحدي:</span>
+          <p id="lesson-challenge"></p>
+          <span id="lesson-status-badge" class="status-badge pending">قيد الانتظار</span>
+        </div>
+      </section>
+
+      <div class="split-area">
+        <!-- القسم الأيمن: محرر الأكواد والمخرجات -->
+        <section class="panel editor-panel">
+          <div class="panel-header">
+            <span>💻 محرر كود بايثون</span>
+            <div class="editor-actions">
+              <button id="clear-btn" class="btn btn-secondary">مسح 🗑️</button>
+              <button id="run-btn" class="btn btn-primary" disabled>شغّل المسرحية ▶️</button>
+            </div>
+          </div>
+          <textarea
+            id="code-editor"
+            class="code-editor"
+            spellcheck="false"
+            dir="ltr"
+            placeholder="# اكتب كود بايثون هنا..."
+          ></textarea>
+
+          <div class="console-section">
+            <div class="console-header">🖥️ شاشة المخرجات (Console Output)</div>
+            <pre id="console-output" class="console-output" dir="ltr">في انتظار تشغيل المسرحية...</pre>
+          </div>
+        </section>
+
+        <!-- القسم الأيسر: مسرح الكوميكس -->
+        <section class="panel stage-panel">
+          <div class="panel-header">
+            <span>🎪 مسرح الكوميكس (Comic Stage)</span>
+            <span id="stage-count" class="stage-count">0 مشاهد</span>
+          </div>
+          <div id="comic-stage" class="comic-stage">
+            <div class="stage-empty">
+              <span class="empty-emoji">🎬</span>
+              <p>اضغط على <strong>"شغّل المسرحية ▶️"</strong> ليتحول كودك إلى قصة مصورة حيّة!</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="lessons.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
