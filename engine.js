@@ -5,7 +5,7 @@ const GUEST_PROGRESS_KEY = 'pylearn_guest_progress_v1';
 let pyodide = null;
 let currentLesson = LESSONS[0];
 let authMode = 'login'; // 'login' | 'register'
-let currentUserEmail = loadSession();
+let currentUserEmail = loadSession(); 
 let progress = loadUserProgress(currentUserEmail);
 
 // عناصر الواجهة
